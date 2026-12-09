@@ -1,0 +1,81 @@
+# Layout
+
+Aplikacja w pasku menu macOS, która zapisuje pozycje okien razem z biurkami (Spaces)
+i przywraca je na żądanie.
+
+## Funkcje
+
+- zapis wszystkich okien ze wszystkich biurek i monitorów: aplikacja, tytuł, pozycja,
+  rozmiar, numer biurka, monitor, minimalizacja, „na wszystkich biurkach”;
+- przywracanie: okna wracają na swoje biurka i do zapisanych pozycji;
+- dopasowanie okien po aplikacji i tytule (działa też po restarcie aplikacji),
+  w tej samej sesji także po identyfikatorze okna;
+- opcjonalne uruchamianie aplikacji, których brakuje;
+- globalne skróty `⌃⌥⌘1…9` przywracają pierwsze 9 układów;
+- okno zarządzania: podgląd okien pogrupowanych po biurkach, zmiana nazwy, kolejność,
+  nadpisywanie, usuwanie pojedynczych okien z układu, dziennik;
+- CLI do skryptów (Skróty, Raycast, skhd).
+
+## Budowanie
+
+Potrzebne Xcode (Swift 6). Projekt to pakiet SwiftPM, więc można go też otworzyć
+w Xcode (`open Package.swift`).
+
+```sh
+make app        # build/Layout.app
+make run        # buduje i uruchamia
+make install    # kopiuje do /Applications i uruchamia
+```
+
+### Uprawnienia
+
+Przy pierwszej akcji aplikacja poprosi o dostęp do **Dostępności**
+(Ustawienia systemowe › Prywatność i ochrona › Dostępność). Bez tego nie da się
+odczytać ani przesunąć okien innych aplikacji.
+
+Domyślnie aplikacja jest podpisywana ad-hoc. Wtedy macOS po każdym przebudowaniu
+traktuje ją jak nową aplikację i uprawnienie trzeba nadać od nowa
+(`make reset-permissions`, a potem nadać ponownie). Żeby tego uniknąć, utwórz raz
+lokalny certyfikat do podpisywania. Makefile wykryje go sam:
+
+```sh
+scripts/create-signing-cert.sh
+make reset-permissions install
+```
+
+### Przenoszenie między biurkami
+
+macOS nie ma publicznego API do przenoszenia okien między biurkami. Layout próbuje
+po kolei:
+
+1. prywatnego API SkyLight („compat workspace”, bez wyłączania SIP),
+2. `SLSMoveWindowsToManagedSpace` (starsze wersje macOS),
+3. symulacji tego, co robi człowiek: chwyta pasek tytułu okna i naciska `⌃→`/`⌃←`.
+   Działa zawsze, ale widać przełączanie biurek. Wymaga włączonych skrótów
+   „Przejdź o jedno biurko w lewo/prawo” w Ustawieniach systemowych › Klawiatura ›
+   Skróty klawiszowe › Mission Control (są włączone domyślnie).
+
+Metodę można wymusić w ustawieniach.
+
+## CLI
+
+```sh
+/Applications/Layout.app/Contents/MacOS/Layout --list
+/Applications/Layout.app/Contents/MacOS/Layout --save "Praca"
+/Applications/Layout.app/Contents/MacOS/Layout --restore "Praca"
+/Applications/Layout.app/Contents/MacOS/Layout --dump     # diagnostyka
+```
+
+Uwaga: przy uruchamianiu z terminala uprawnienie Dostępności musi mieć terminal.
+
+## Dane
+
+Układy leżą w `~/Library/Application Support/Layout/layouts.json`.
+
+## Ograniczenia
+
+- Okna aplikacji pełnoekranowych są pomijane.
+- Brakujących biurek nie da się utworzyć programowo. Okno trafia wtedy na ostatnie
+  istniejące biurko danego monitora, a w raporcie pojawia się ostrzeżenie.
+- Jeśli monitora z zapisu nie ma, okna trafiają na monitor główny, przycięte do
+  jego rozmiaru.
