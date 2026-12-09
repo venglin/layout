@@ -1,95 +1,114 @@
 # Layout
 
-Aplikacja w pasku menu macOS, która zapisuje pozycje okien razem z biurkami (Spaces)
-i przywraca je na żądanie.
+<img src="Resources/AppIcon.png" width="128" align="right" alt="Layout icon">
 
-## Funkcje
+A macOS menu bar app that saves where your windows are, including which desktop
+(Space) each one is on, and puts everything back on demand.
 
-- zapis wszystkich okien ze wszystkich biurek i monitorów: aplikacja, tytuł, pozycja,
-  rozmiar, numer biurka, monitor, minimalizacja, „na wszystkich biurkach”;
-- przywracanie: okna wracają na swoje biurka i do zapisanych pozycji;
-- dopasowanie okien po aplikacji i tytule (działa też po restarcie aplikacji),
-  w tej samej sesji także po identyfikatorze okna;
-- opcjonalne uruchamianie aplikacji, których brakuje;
-- globalne skróty `⌃⌥⌘1…9` przywracają pierwsze 9 układów;
-- okno zarządzania: podgląd okien pogrupowanych po biurkach, zmiana nazwy, kolejność,
-  nadpisywanie, usuwanie pojedynczych okien z układu, dziennik;
-- CLI do skryptów (Skróty, Raycast, skhd);
-- interfejs po polsku i angielsku: domyślnie według języka systemu, do zmiany
-  w Ustawienia › Ogólne › Język.
+[Polska wersja](README.pl.md)
 
-## Budowanie
+## Features
 
-Potrzebne Xcode (Swift 6). Projekt to pakiet SwiftPM, więc można go też otworzyć
-w Xcode (`open Package.swift`).
+- Captures every window on every desktop and display: app, title, position, size,
+  desktop number, display, minimized state and whether it is shown on all desktops.
+- Restores windows to their desktops and saved positions.
+- Matches windows by app and title, so restoring still works after the apps have
+  been relaunched. Within the same login session it also matches by window ID.
+- Can launch apps that are missing.
+- Global shortcuts `⌃⌥⌘1…9` restore the first nine layouts.
+- Manager window: windows grouped by desktop, rename, reorder, overwrite, remove
+  single windows from a layout, and an activity log.
+- Command line interface for scripting (Shortcuts, Raycast, skhd).
+- English and Polish UI. It follows the system language; you can change it in
+  Settings › General › Language.
+
+## Installation
+
+Download `Layout-<version>.zip` from
+[Releases](https://github.com/venglin/layout/releases), unzip it and move
+`Layout.app` to `/Applications`. It is a universal build (Apple silicon and Intel)
+and needs macOS 14 or later.
+
+The app is not notarized by Apple, so Gatekeeper blocks the first launch. Either
+open it once and click **Open Anyway** in System Settings › Privacy & Security, or
+remove the quarantine flag:
 
 ```sh
-make app        # build/Layout.app
-make run        # buduje i uruchamia
-make install    # kopiuje do /Applications i uruchamia
+xattr -dr com.apple.quarantine /Applications/Layout.app
 ```
 
-### Uprawnienia
+### Permissions
 
-Przy pierwszej akcji aplikacja poprosi o dostęp do **Dostępności**
-(Ustawienia systemowe › Prywatność i ochrona › Dostępność). Bez tego nie da się
-odczytać ani przesunąć okien innych aplikacji.
+On first use Layout asks for **Accessibility** access (System Settings › Privacy &
+Security › Accessibility). It cannot read or move other apps' windows without it.
 
-Domyślnie aplikacja jest podpisywana ad-hoc. Wtedy macOS po każdym przebudowaniu
-traktuje ją jak nową aplikację i uprawnienie trzeba nadać od nowa
-(`make reset-permissions`, a potem nadać ponownie). Żeby tego uniknąć, utwórz raz
-lokalny certyfikat do podpisywania. Makefile wykryje go sam:
+## Building
+
+Requires Xcode (Swift 6). The project is a SwiftPM package, so you can also open it
+in Xcode with `open Package.swift`.
+
+```sh
+make app        # build/Layout.app (universal)
+make run        # build and launch
+make install    # copy to /Applications and launch
+make release    # build/Layout-<version>.zip
+```
+
+By default the app is signed ad hoc. macOS then treats every rebuild as a new app,
+and you have to grant the Accessibility permission again (`make reset-permissions`,
+then grant it again). To avoid that, create a local signing certificate once; the
+Makefile picks it up automatically:
 
 ```sh
 scripts/create-signing-cert.sh
 make reset-permissions install
 ```
 
-### Przenoszenie między biurkami
+### Moving windows between desktops
 
-macOS nie ma publicznego API do przenoszenia okien między biurkami. Layout próbuje
-po kolei:
+macOS has no public API for moving windows between desktops. Layout tries, in order:
 
-1. prywatnego API SkyLight („compat workspace”, bez wyłączania SIP),
-2. `SLSMoveWindowsToManagedSpace` (starsze wersje macOS),
-3. symulacji tego, co robi człowiek: chwyta pasek tytułu okna i naciska `⌃→`/`⌃←`.
-   Działa zawsze, ale widać przełączanie biurek. Wymaga włączonych skrótów
-   „Przejdź o jedno biurko w lewo/prawo” w Ustawieniach systemowych › Klawiatura ›
-   Skróty klawiszowe › Mission Control (są włączone domyślnie).
+1. a SkyLight private API ("compat workspace"; works without disabling SIP),
+2. `SLSMoveWindowsToManagedSpace` (older macOS versions),
+3. doing what a person would do: it grabs the window's title bar and presses
+   `⌃→`/`⌃←`. This always works, but you will see the desktops switch. It needs the
+   "Move left a space" / "Move right a space" shortcuts enabled in System Settings ›
+   Keyboard › Keyboard Shortcuts › Mission Control (they are on by default).
 
-Metodę można wymusić w ustawieniach.
+You can force one method in Settings.
 
-### Ikona i tłumaczenia
+### Icon and translations
 
-- Ikonę rysuje `scripts/make-icon.swift`; `make icon` generuje
-  `Resources/AppIcon.icns` (i podgląd `AppIcon.png`).
-- Kod używa angielskich tekstów jako kluczy. Polskie tłumaczenia są w
-  `scripts/gen-strings.py`; `make strings` generuje `Resources/*.lproj/Localizable.strings`.
-  Po dodaniu nowego tekstu w kodzie dopisz go do słownika `PL` w tym skrypcie.
+- `scripts/make-icon.swift` draws the icon; `make icon` regenerates
+  `Resources/AppIcon.icns` (and the `AppIcon.png` preview).
+- The code uses English text as localization keys. The Polish translations live in
+  `scripts/gen-strings.py`; `make strings` regenerates
+  `Resources/*.lproj/Localizable.strings`. When you add a new string in the code,
+  add it to the `PL` dictionary in that script.
 
-## CLI
+## Command line
 
 ```sh
 /Applications/Layout.app/Contents/MacOS/Layout --list
-/Applications/Layout.app/Contents/MacOS/Layout --save "Praca"
-/Applications/Layout.app/Contents/MacOS/Layout --restore "Praca"
-/Applications/Layout.app/Contents/MacOS/Layout --dump     # diagnostyka
+/Applications/Layout.app/Contents/MacOS/Layout --save "Work"
+/Applications/Layout.app/Contents/MacOS/Layout --restore "Work"
+/Applications/Layout.app/Contents/MacOS/Layout --dump     # diagnostics
 ```
 
-Uwaga: przy uruchamianiu z terminala uprawnienie Dostępności musi mieć terminal.
+When run from a terminal, the terminal app needs the Accessibility permission.
 
-## Dane
+## Data
 
-Układy leżą w `~/Library/Application Support/Layout/layouts.json`.
+Layouts are stored in `~/Library/Application Support/Layout/layouts.json`.
 
-## Ograniczenia
+## Limitations
 
-- Okna aplikacji pełnoekranowych są pomijane.
-- Brakujących biurek nie da się utworzyć programowo. Okno trafia wtedy na ostatnie
-  istniejące biurko danego monitora, a w raporcie pojawia się ostrzeżenie.
-- Jeśli monitora z zapisu nie ma, okna trafiają na monitor główny, przycięte do
-  jego rozmiaru.
+- Windows of full-screen apps are skipped.
+- Missing desktops cannot be created programmatically. Such windows go to the last
+  existing desktop on that display, and the report shows a warning.
+- If a saved display is no longer connected, its windows go to the main display,
+  shrunk to fit if needed.
 
-## Licencja
+## License
 
-MIT, zobacz [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).
