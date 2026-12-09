@@ -89,3 +89,7 @@ Układy leżą w `~/Library/Application Support/Layout/layouts.json`.
   istniejące biurko danego monitora, a w raporcie pojawia się ostrzeżenie.
 - Jeśli monitora z zapisu nie ma, okna trafiają na monitor główny, przycięte do
   jego rozmiaru.
+
+## Licencja
+
+MIT, zobacz [LICENSE](LICENSE).
