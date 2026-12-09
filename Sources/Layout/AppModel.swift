@@ -41,7 +41,7 @@ final class AppModel: ObservableObject {
     // MARK: persistence
 
     private func persist() {
-        do { try LayoutStore.shared.save(layouts) } catch { log("Błąd zapisu: \(error.localizedDescription)") }
+        do { try LayoutStore.shared.save(layouts) } catch { log(String(localized: "Save error: \(error.localizedDescription)")) }
         updateHotKeys()
     }
 
@@ -75,7 +75,7 @@ final class AppModel: ObservableObject {
         axTrusted = AX.isTrusted
         if !axTrusted {
             AX.requestTrust()
-            log("Potrzebne uprawnienie Dostępności (Ustawienia systemowe › Prywatność i ochrona › Dostępność)")
+            log(String(localized: "Accessibility permission required (System Settings › Privacy & Security › Accessibility)"))
         }
         return axTrusted
     }
@@ -87,8 +87,8 @@ final class AppModel: ObservableObject {
 
     func promptSaveNew() {
         guard ensureTrusted() else { return }
-        let def = "Układ \(layouts.count + 1)"
-        guard let name = Self.askForName(title: "Zapisz bieżący układ okien", defaultValue: def) else { return }
+        let def = String(localized: "Layout \(layouts.count + 1)")
+        guard let name = Self.askForName(title: String(localized: "Save current window layout"), defaultValue: def) else { return }
         capture { [weak self] new in
             var l = new
             l.name = name
@@ -100,9 +100,9 @@ final class AppModel: ObservableObject {
     func overwrite(_ id: UUID) {
         guard ensureTrusted(), let name = layouts.first(where: { $0.id == id })?.name else { return }
         let alert = NSAlert()
-        alert.messageText = "Nadpisać układ „\(name)” bieżącym ułożeniem okien?"
-        alert.addButton(withTitle: "Nadpisz")
-        alert.addButton(withTitle: "Anuluj")
+        alert.messageText = String(localized: "Overwrite layout “\(name)” with the current window arrangement?")
+        alert.addButton(withTitle: String(localized: "Overwrite"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         NSApp.activate()
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         capture { [weak self] new in
@@ -116,7 +116,7 @@ final class AppModel: ObservableObject {
 
     private func capture(_ done: @escaping (SavedLayout) -> Void) {
         guard busy == nil else { return }
-        busy = "Zapisywanie…"
+        busy = String(localized: "Saving…")
         Task.detached { [weak self] in
             guard let self else { return }
             let l = LayoutEngine.capture(name: "", log: self.log)
@@ -129,8 +129,8 @@ final class AppModel: ObservableObject {
 
     func restore(_ id: UUID) {
         guard busy == nil, ensureTrusted(), let layout = layouts.first(where: { $0.id == id }) else { return }
-        busy = "Przywracanie „\(layout.name)”…"
-        log("— Przywracanie „\(layout.name)” —")
+        busy = String(localized: "Restoring “\(layout.name)”…")
+        log(String(localized: "— Restoring “\(layout.name)” —"))
         let options = RestoreOptions.fromDefaults()
         Task.detached { [weak self] in
             guard let self else { return }
@@ -161,10 +161,40 @@ final class AppModel: ObservableObject {
             do {
                 if newValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
             } catch {
-                log("Nie udało się zmienić uruchamiania przy logowaniu: \(error.localizedDescription)")
+                log(String(localized: "Could not change launch at login: \(error.localizedDescription)"))
             }
             objectWillChange.send()
         }
+    }
+
+    // MARK: language
+
+    /// "" = follow the system, otherwise a language code stored in this app's AppleLanguages.
+    static var currentLanguageOverride: String {
+        guard UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?["AppleLanguages"] != nil,
+              let first = UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first
+        else { return "" }
+        return String(first.prefix(2))
+    }
+
+    func setLanguage(_ code: String) {
+        guard code != Self.currentLanguageOverride else { return }
+        if code.isEmpty {
+            UserDefaults.standard.removeObject(forKey: "AppleLanguages")
+        } else {
+            UserDefaults.standard.set([code], forKey: "AppleLanguages")
+        }
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Restart Layout to apply the language change?")
+        alert.addButton(withTitle: String(localized: "Restart Now"))
+        alert.addButton(withTitle: String(localized: "Later"))
+        NSApp.activate()
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/sh")
+        p.arguments = ["-c", "sleep 0.5; /usr/bin/open \"$0\"", Bundle.main.bundlePath]
+        try? p.run()
+        NSApp.terminate(nil)
     }
 
     // MARK: helpers
@@ -172,12 +202,12 @@ final class AppModel: ObservableObject {
     static func askForName(title: String, defaultValue: String) -> String? {
         let alert = NSAlert()
         alert.messageText = title
-        alert.informativeText = "Nazwa układu:"
+        alert.informativeText = String(localized: "Layout name:")
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
         field.stringValue = defaultValue
         alert.accessoryView = field
-        alert.addButton(withTitle: "Zapisz")
-        alert.addButton(withTitle: "Anuluj")
+        alert.addButton(withTitle: String(localized: "Save"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         NSApp.activate()
         alert.window.initialFirstResponder = field
         guard alert.runModal() == .alertFirstButtonReturn else { return nil }

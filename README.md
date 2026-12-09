@@ -14,7 +14,9 @@ i przywraca je na żądanie.
 - globalne skróty `⌃⌥⌘1…9` przywracają pierwsze 9 układów;
 - okno zarządzania: podgląd okien pogrupowanych po biurkach, zmiana nazwy, kolejność,
   nadpisywanie, usuwanie pojedynczych okien z układu, dziennik;
-- CLI do skryptów (Skróty, Raycast, skhd).
+- CLI do skryptów (Skróty, Raycast, skhd);
+- interfejs po polsku i angielsku: domyślnie według języka systemu, do zmiany
+  w Ustawienia › Ogólne › Język.
 
 ## Budowanie
 
@@ -56,6 +58,14 @@ po kolei:
    Skróty klawiszowe › Mission Control (są włączone domyślnie).
 
 Metodę można wymusić w ustawieniach.
+
+### Ikona i tłumaczenia
+
+- Ikonę rysuje `scripts/make-icon.swift`; `make icon` generuje
+  `Resources/AppIcon.icns` (i podgląd `AppIcon.png`).
+- Kod używa angielskich tekstów jako kluczy. Polskie tłumaczenia są w
+  `scripts/gen-strings.py`; `make strings` generuje `Resources/*.lproj/Localizable.strings`.
+  Po dodaniu nowego tekstu w kodzie dopisz go do słownika `PL` w tym skrypcie.
 
 ## CLI
 

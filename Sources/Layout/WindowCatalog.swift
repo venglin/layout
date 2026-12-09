@@ -73,7 +73,9 @@ enum WindowCatalog {
                 let t0 = Date()
                 let extra = AX.bruteForceWindows(pid: pid, wanted: missing)
                 elements.merge(extra) { a, _ in a }
-                let msg = "\(app.localizedName ?? "?"): okna na innych biurkach \(extra.count)/\(missing.count) (\(String(format: "%.2f", Date().timeIntervalSince(t0)))s)"
+                let secs = String(format: "%.2f", Date().timeIntervalSince(t0))
+                let name = app.localizedName ?? "?"
+                let msg = String(localized: "\(name): windows on other desktops \(extra.count)/\(missing.count) (\(secs)s)")
                 lock.withLock { log(msg) }
             }
 

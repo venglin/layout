@@ -8,7 +8,7 @@ struct LayoutApp: App {
         MenuBarExtra("Layout", systemImage: "rectangle.3.group") {
             MenuContent().environmentObject(model)
         }
-        Window("Layout — układy okien", id: "manager") {
+        Window("Layout — Window Layouts", id: "manager") {
             ManagerView().environmentObject(model)
         }
         .defaultSize(width: 860, height: 540)
@@ -32,20 +32,20 @@ enum CLI {
 
         switch cmd {
         case "--help":
-            print("""
-            Layout — zapis i przywracanie układu okien i biurek
+            print(String(localized: """
+            Layout — save and restore window and desktop arrangements
 
-              Layout                     uruchamia aplikację w pasku menu
-              Layout --list              lista zapisanych układów
-              Layout --save NAZWA        zapisuje bieżący układ (nadpisuje istniejący o tej nazwie)
-              Layout --restore NAZWA     przywraca układ
-              Layout --dump              diagnostyka: monitory, biurka, okna
-            """)
+              Layout                     starts the menu bar app
+              Layout --list              lists saved layouts
+              Layout --save NAME         saves the current layout (replaces one with the same name)
+              Layout --restore NAME      restores a layout
+              Layout --dump              diagnostics: displays, desktops, windows
+            """))
         case "--list":
-            for (i, l) in store.load().enumerated() { print("\(i + 1). \(l.name)  (\(l.windows.count) okien)") }
+            for (i, l) in store.load().enumerated() { print(String(localized: "\(i + 1). \(l.name)  (windows: \(l.windows.count))")) }
         case "--save":
-            guard args.count > 1 else { log("Podaj nazwę"); exit(2) }
-            guard AX.isTrusted else { log("Brak uprawnień Dostępności dla tego procesu"); exit(1) }
+            guard args.count > 1 else { log(String(localized: "Please provide a name")); exit(2) }
+            guard AX.isTrusted else { log(String(localized: "This process has no Accessibility permission")); exit(1) }
             var layouts = store.load()
             var new = LayoutEngine.capture(name: args[1], log: log)
             if let i = layouts.firstIndex(where: { $0.name == args[1] }) {
@@ -57,23 +57,23 @@ enum CLI {
             }
             do { try store.save(layouts) } catch { log("\(error)"); exit(1) }
         case "--restore":
-            guard args.count > 1, let l = store.load().first(where: { $0.name == args[1] }) else { log("Nie ma takiego układu"); exit(2) }
+            guard args.count > 1, let l = store.load().first(where: { $0.name == args[1] }) else { log(String(localized: "No such layout")); exit(2) }
             let r = LayoutEngine.restore(l, options: .fromDefaults(), log: log)
             exit(r.problems.isEmpty && r.missing.isEmpty ? 0 : 3)
         case "--dump":
             dump()
         default:
-            log("Nieznana opcja \(cmd), zobacz --help"); exit(2)
+            log(String(localized: "Unknown option \(cmd), see --help")); exit(2)
         }
         return true
     }
 
     private static func dump() {
         print("Accessibility trusted: \(AX.isTrusted)")
-        print("Private API:", Private.availability().sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value ? "ok" : "BRAK")" }.joined(separator: " "))
+        print("Private API:", Private.availability().sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value ? "ok" : "MISSING")" }.joined(separator: " "))
         let snap = SpaceCatalog.snapshot()
         for d in snap.displays {
-            print("\nMonitor \(d.name) \(d.uuid) \(d.frame)")
+            print("\nDisplay \(d.name) \(d.uuid) \(d.frame)")
             for s in snap.spacesByDisplay[d.uuid] ?? [] {
                 let cur = snap.currentByDisplay[d.uuid] == s.id ? " *" : ""
                 print("  space id=\(s.id) type=\(s.type) desktop=\(s.desktopIndex)\(cur)")
@@ -81,10 +81,10 @@ enum CLI {
         }
         let t0 = Date()
         let windows = WindowCatalog.liveWindows { print("  [ax] \($0)") }
-        print("\nOkna (\(windows.count), \(String(format: "%.2f", Date().timeIntervalSince(t0)))s):")
+        print("\nWindows (\(windows.count), \(String(format: "%.2f", Date().timeIntervalSince(t0)))s):")
         for w in windows {
             let desk = w.spaceIDs.compactMap(snap.space(id:)).map { "\($0.desktopIndex)" }.joined(separator: ",")
-            print("  [\(w.windowID)] \(w.appName) „\(w.title)” \(w.frame) biurko=\(desk)\(w.isMinimized ? " min" : "")")
+            print("  [\(w.windowID)] \(w.appName) “\(w.title)” \(w.frame) desktop=\(desk)\(w.isMinimized ? " min" : "")")
         }
     }
 }

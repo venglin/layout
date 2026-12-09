@@ -14,9 +14,9 @@ enum SpaceMover {
         var id: String { rawValue }
         var label: String {
             switch self {
-            case .automatic: "Automatycznie (API, potem przeciąganie)"
-            case .apiOnly: "Tylko prywatne API (bez przełączania biurek)"
-            case .dragOnly: "Tylko symulacja przeciągania"
+            case .automatic: String(localized: "Automatic (API, then drag)")
+            case .apiOnly: String(localized: "Private API only (no desktop switching)")
+            case .dragOnly: String(localized: "Drag simulation only")
             }
         }
     }
@@ -52,7 +52,7 @@ enum SpaceMover {
                 if waitUntil(0.3, { isOn(w.windowID, target.id) }) { return true }
             }
             if method == .apiOnly {
-                log("\(w.appName) „\(w.title)”: prywatne API nie przeniosło okna")
+                log(String(localized: "\(w.appName) “\(w.title)”: private API did not move the window"))
                 return false
             }
         }
@@ -96,7 +96,7 @@ enum SpaceMover {
             }
             pressSpaceArrow(right: ti > ci)
             if !waitUntil(1.0, { SpaceCatalog.currentSpace(on: displayUUID) != curID }) {
-                log("Nie udało się przełączyć biurka skrótem Ctrl+←/→ — sprawdź Ustawienia systemowe › Klawiatura › Skróty › Mission Control")
+                log(String(localized: "Could not switch desktops with Ctrl+←/→ — check System Settings › Keyboard › Keyboard Shortcuts › Mission Control"))
                 return false
             }
             Thread.sleep(forTimeInterval: 0.15)
@@ -108,11 +108,11 @@ enum SpaceMover {
         let snap = SpaceCatalog.snapshot()
         let current = SpaceCatalog.spaces(forWindow: w.windowID).compactMap(snap.space(id:)).first
         guard let src = current, src.isDesktop else {
-            log("\(w.appName) „\(w.title)”: nie wiem, na którym biurku jest okno")
+            log(String(localized: "\(w.appName) “\(w.title)”: cannot tell which desktop the window is on"))
             return false
         }
         guard src.displayUUID == target.displayUUID else {
-            log("\(w.appName) „\(w.title)”: okno jest na innym monitorze niż docelowe biurko")
+            log(String(localized: "\(w.appName) “\(w.title)”: the window is on a different display than the target desktop"))
             return false
         }
         let originalCursor = CGEvent(source: nil)?.location ?? .zero
@@ -153,7 +153,7 @@ enum SpaceMover {
             let ci = all.firstIndex(of: cur) ?? 0, ti = all.firstIndex(where: { $0.id == target.id }) ?? 0
             pressSpaceArrow(right: ti > ci)
             if !waitUntil(1.2, { SpaceCatalog.currentSpace(on: target.displayUUID) != curID }) {
-                log("Ctrl+←/→ nie przełącza biurek — włącz te skróty w Ustawieniach systemowych › Klawiatura › Skróty › Mission Control")
+                log(String(localized: "Ctrl+←/→ does not switch desktops — enable these shortcuts in System Settings › Keyboard › Keyboard Shortcuts › Mission Control"))
                 ok = false
                 break
             }
@@ -164,7 +164,7 @@ enum SpaceMover {
         Thread.sleep(forTimeInterval: 0.2)
 
         if ok, waitUntil(0.8, { isOn(w.windowID, target.id) }) { return true }
-        log("\(w.appName) „\(w.title)”: przeciąganie nie przeniosło okna (pasek tytułu w nietypowym miejscu?)")
+        log(String(localized: "\(w.appName) “\(w.title)”: dragging did not move the window (unusual title bar?)"))
         return false
     }
 }

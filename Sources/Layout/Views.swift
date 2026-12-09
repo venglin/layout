@@ -11,15 +11,14 @@ struct MenuContent: View {
             Divider()
         }
         if !model.axTrusted {
-            Button("⚠️ Nadaj uprawnienia Dostępności…") { model.requestAccessibility() }
+            Button("⚠️ Grant Accessibility Permission…") { model.requestAccessibility() }
             Divider()
         }
 
-        Button("Zapisz bieżący układ…") { model.promptSaveNew() }
-            .keyboardShortcut("s", modifiers: [.control, .option, .command])
+        Button("Save Current Layout…") { model.promptSaveNew() }
 
         if !model.layouts.isEmpty {
-            Section("Przywróć") {
+            Section("Restore") {
                 ForEach(Array(model.layouts.enumerated()), id: \.element.id) { i, l in
                     if i < 9 {
                         Button(l.name) { model.restore(l.id) }
@@ -29,7 +28,7 @@ struct MenuContent: View {
                     }
                 }
             }
-            Menu("Nadpisz bieżącym układem") {
+            Menu("Overwrite with Current Layout") {
                 ForEach(model.layouts) { l in Button(l.name) { model.overwrite(l.id) } }
             }
         }
@@ -40,12 +39,12 @@ struct MenuContent: View {
         }
 
         Divider()
-        Button("Zarządzaj układami…") {
+        Button("Manage Layouts…") {
             openWindow(id: "manager")
             NSApp.activate()
         }
         .keyboardShortcut(",")
-        Button("Zakończ Layout") { NSApp.terminate(nil) }
+        Button("Quit Layout") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
     }
 }
@@ -57,9 +56,9 @@ struct ManagerView: View {
 
     var body: some View {
         TabView {
-            LayoutsTab().tabItem { Label("Układy", systemImage: "rectangle.3.group") }
-            SettingsTab().tabItem { Label("Ustawienia", systemImage: "gearshape") }
-            LogTab().tabItem { Label("Dziennik", systemImage: "list.bullet.rectangle") }
+            LayoutsTab().tabItem { Label("Layouts", systemImage: "rectangle.3.group") }
+            SettingsTab().tabItem { Label("Settings", systemImage: "gearshape") }
+            LogTab().tabItem { Label("Log", systemImage: "list.bullet.rectangle") }
         }
         .padding(.top, 4)
         .frame(minWidth: 760, minHeight: 460)
@@ -77,15 +76,15 @@ struct LayoutsTab: View {
                     HStack {
                         Text(l.name)
                         Spacer()
-                        if i < 9 { Text("⌃⌥⌘\(i + 1)").foregroundStyle(.secondary).font(.caption) }
+                        if i < 9 { Text(verbatim: "⌃⌥⌘\(i + 1)").foregroundStyle(.secondary).font(.caption) }
                     }
                     .tag(l.id)
                     .contextMenu {
-                        Button("Przywróć") { model.restore(l.id) }
-                        Button("Zmień nazwę…") { rename(l) }
-                        Button("Nadpisz bieżącym układem") { model.overwrite(l.id) }
+                        Button("Restore") { model.restore(l.id) }
+                        Button("Rename…") { rename(l) }
+                        Button("Overwrite with Current Layout") { model.overwrite(l.id) }
                         Divider()
-                        Button("Usuń", role: .destructive) { model.delete(l.id) }
+                        Button("Delete", role: .destructive) { model.delete(l.id) }
                     }
                 }
                 .onMove { model.move(from: $0, to: $1) }
@@ -95,7 +94,7 @@ struct LayoutsTab: View {
                 Button {
                     model.promptSaveNew()
                 } label: {
-                    Label("Zapisz bieżący układ", systemImage: "plus")
+                    Label("Save Current Layout", systemImage: "plus")
                         .frame(maxWidth: .infinity)
                 }
                 .padding(8)
@@ -105,14 +104,14 @@ struct LayoutsTab: View {
             if let id = selection, let layout = model.layouts.first(where: { $0.id == id }) {
                 LayoutDetail(layout: layout)
             } else {
-                ContentUnavailableView("Wybierz układ", systemImage: "rectangle.3.group",
-                                       description: Text("Zapisz bieżące ułożenie okien, a potem przywracaj je jednym kliknięciem lub skrótem ⌃⌥⌘1…9."))
+                ContentUnavailableView("Select a Layout", systemImage: "rectangle.3.group",
+                                       description: Text("Save the current window arrangement, then restore it with one click or the ⌃⌥⌘1…9 shortcuts."))
             }
         }
     }
 
     private func rename(_ l: SavedLayout) {
-        if let n = AppModel.askForName(title: "Zmień nazwę układu", defaultValue: l.name) { model.rename(l.id, to: n) }
+        if let n = AppModel.askForName(title: String(localized: "Rename Layout"), defaultValue: l.name) { model.rename(l.id, to: n) }
     }
 }
 
@@ -132,8 +131,9 @@ struct LayoutDetail: View {
         let grouped = Dictionary(grouping: layout.windows) { "\($0.displayUUID)|\($0.onAllDesktops ? -1 : $0.desktopIndex)" }
         return grouped.map { key, ws in
             let w = ws[0]
-            var t = w.onAllDesktops ? "Wszystkie biurka" : (w.desktopIndex > 0 ? "Biurko \(w.desktopIndex)" : "Biurko nieznane")
-            if multi { t = "\(names[w.displayUUID] ?? "Monitor") — \(t)" }
+            var t = w.onAllDesktops ? String(localized: "All Desktops")
+                : (w.desktopIndex > 0 ? String(localized: "Desktop \(w.desktopIndex)") : String(localized: "Unknown Desktop"))
+            if multi { t = "\(names[w.displayUUID] ?? String(localized: "Display")) — \(t)" }
             return Group(id: key, title: t, windows: ws.sorted { ($0.appName, $0.title) < ($1.appName, $1.title) })
         }
         .sorted { a, b in
@@ -148,12 +148,12 @@ struct LayoutDetail: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading) {
                     Text(layout.name).font(.title2.bold())
-                    Text("\(layout.windows.count) okien · zaktualizowano \(layout.updatedAt.formatted(date: .abbreviated, time: .shortened))")
+                    Text("Windows: \(layout.windows.count) · updated \(layout.updatedAt.formatted(date: .abbreviated, time: .shortened))")
                         .foregroundStyle(.secondary).font(.callout)
                 }
                 Spacer()
-                Button("Nadpisz") { model.overwrite(layout.id) }
-                Button("Przywróć") { model.restore(layout.id) }
+                Button("Overwrite") { model.overwrite(layout.id) }
+                Button("Restore") { model.restore(layout.id) }
                     .buttonStyle(.borderedProminent)
                     .disabled(model.busy != nil)
             }
@@ -165,7 +165,7 @@ struct LayoutDetail: View {
                         ForEach(g.windows) { w in
                             WindowRow(window: w)
                                 .contextMenu {
-                                    Button("Usuń z układu", role: .destructive) { model.removeWindow(w.id, from: layout.id) }
+                                    Button("Remove from Layout", role: .destructive) { model.removeWindow(w.id, from: layout.id) }
                                 }
                         }
                     }
@@ -191,12 +191,14 @@ struct WindowRow: View {
             Image(nsImage: icon).resizable().frame(width: 22, height: 22)
             VStack(alignment: .leading, spacing: 1) {
                 Text(window.appName).fontWeight(.medium)
-                Text(window.title.isEmpty ? "(bez tytułu)" : window.title)
-                    .foregroundStyle(.secondary).font(.caption).lineLimit(1)
+                Group {
+                    if window.title.isEmpty { Text("(untitled)") } else { Text(window.title) }
+                }
+                .foregroundStyle(.secondary).font(.caption).lineLimit(1)
             }
             Spacer()
-            if window.isMinimized { Image(systemName: "minus.square").foregroundStyle(.secondary).help("Zminimalizowane") }
-            Text("\(Int(window.frame.minX)),\(Int(window.frame.minY))  \(Int(window.frame.width))×\(Int(window.frame.height))")
+            if window.isMinimized { Image(systemName: "minus.square").foregroundStyle(.secondary).help("Minimized") }
+            Text(verbatim: "\(Int(window.frame.minX)),\(Int(window.frame.minY))  \(Int(window.frame.width))×\(Int(window.frame.height))")
                 .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
         }
     }
@@ -209,33 +211,40 @@ struct SettingsTab: View {
     @AppStorage(Settings.restoreMinimized) private var restoreMinimized = true
     @AppStorage(Settings.returnToOriginalDesktop) private var returnToOriginalDesktop = true
     @AppStorage(Settings.hotkeysEnabled) private var hotkeysEnabled = true
+    @State private var language = AppModel.currentLanguageOverride
 
     var body: some View {
         Form {
-            Section("Uprawnienia") {
+            Section("Permissions") {
                 HStack {
                     Image(systemName: model.axTrusted ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                         .foregroundStyle(model.axTrusted ? .green : .orange)
-                    Text(model.axTrusted ? "Dostęp do funkcji Dostępności: przyznany" : "Brak dostępu do funkcji Dostępności")
+                    Text(model.axTrusted ? "Accessibility access: granted" : "Accessibility access: not granted")
                     Spacer()
-                    if !model.axTrusted { Button("Otwórz ustawienia…") { model.requestAccessibility() } }
+                    if !model.axTrusted { Button("Open Settings…") { model.requestAccessibility() } }
                 }
             }
-            Section("Przywracanie") {
-                Toggle("Uruchamiaj aplikacje, których brakuje", isOn: $launchMissingApps)
-                Toggle("Przywracaj minimalizację okien", isOn: $restoreMinimized)
-                Toggle("Wróć na poprzednie biurko po przywróceniu", isOn: $returnToOriginalDesktop)
-                Picker("Przenoszenie między biurkami", selection: $moveMethod) {
+            Section("Restoring") {
+                Toggle("Launch missing apps", isOn: $launchMissingApps)
+                Toggle("Restore minimized state", isOn: $restoreMinimized)
+                Toggle("Return to the previous desktop afterwards", isOn: $returnToOriginalDesktop)
+                Picker("Moving between desktops", selection: $moveMethod) {
                     ForEach(SpaceMover.Method.allCases) { Text($0.label).tag($0.rawValue) }
                 }
-                Text("Przeciąganie wymaga włączonych skrótów „Przejdź o jedno biurko w lewo/prawo” (⌃← / ⌃→) w Ustawieniach systemowych › Klawiatura › Skróty klawiszowe › Mission Control.")
+                Text("Dragging requires the “Move left a space” / “Move right a space” (⌃← / ⌃→) shortcuts to be enabled in System Settings › Keyboard › Keyboard Shortcuts › Mission Control.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            Section("Ogólne") {
-                Toggle("Skróty globalne ⌃⌥⌘1…9 przywracają układy", isOn: $hotkeysEnabled)
+            Section("General") {
+                Picker("Language", selection: $language) {
+                    Text("System").tag("")
+                    Text(verbatim: "English").tag("en")
+                    Text(verbatim: "Polski").tag("pl")
+                }
+                .onChange(of: language) { model.setLanguage(language) }
+                Toggle("Global shortcuts ⌃⌥⌘1…9 restore layouts", isOn: $hotkeysEnabled)
                     .onChange(of: hotkeysEnabled) { model.updateHotKeys() }
-                Toggle("Uruchamiaj przy logowaniu", isOn: Binding(get: { model.launchAtLogin }, set: { model.launchAtLogin = $0 }))
-                LabeledContent("Plik z układami") {
+                Toggle("Launch at login", isOn: Binding(get: { model.launchAtLogin }, set: { model.launchAtLogin = $0 }))
+                LabeledContent("Layouts file") {
                     Button(LayoutStore.shared.url.path(percentEncoded: false)) {
                         NSWorkspace.shared.activateFileViewerSelecting([LayoutStore.shared.url])
                     }

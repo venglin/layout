@@ -46,10 +46,10 @@ struct RestoreReport {
     var finishedAt = Date()
 
     var summary: String {
-        var s = "Przywrócono \(matched) okien"
-        if moved > 0 { s += ", przeniesiono między biurkami: \(moved)" }
-        if !missing.isEmpty { s += ", brak: \(missing.count)" }
-        if !problems.isEmpty { s += ", problemy: \(problems.count)" }
+        var s = String(localized: "Windows restored: \(matched)")
+        if moved > 0 { s += String(localized: ", moved between desktops: \(moved)") }
+        if !missing.isEmpty { s += String(localized: ", missing: \(missing.count)") }
+        if !problems.isEmpty { s += String(localized: ", problems: \(problems.count)") }
         return s
     }
 }

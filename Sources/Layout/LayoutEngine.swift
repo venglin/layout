@@ -36,7 +36,7 @@ enum LayoutEngine {
         for w in live {
             let spaces = w.spaceIDs.compactMap(snap.space(id:))
             if spaces.contains(where: { !$0.isDesktop }) {
-                log("Pomijam okno pełnoekranowe: \(w.appName) „\(w.title)”")
+                log(String(localized: "Skipping full-screen window: \(w.appName) “\(w.title)”"))
                 continue
             }
             let onAll = w.spaceIDs.count > 1
@@ -53,7 +53,7 @@ enum LayoutEngine {
         let displays = snap.displays.map {
             SavedDisplay(uuid: $0.uuid, name: $0.name, frame: $0.frame, desktopCount: snap.desktops(on: $0.uuid).count)
         }
-        log("Zapisano \(windows.count) okien z \(displays.count) monitorów")
+        log(String(localized: "Saved windows: \(windows.count) (displays: \(displays.count))"))
         return SavedLayout(name: name, displays: displays, windows: windows)
     }
 
@@ -107,8 +107,8 @@ enum LayoutEngine {
     static func restore(_ layout: SavedLayout, options: RestoreOptions, log: (String) -> Void) -> RestoreReport {
         var report = RestoreReport()
         guard AX.isTrusted else {
-            report.problems.append("Brak uprawnień Dostępności")
-            log("Brak uprawnień Dostępności — nie mogę przesuwać okien")
+            report.problems.append(String(localized: "Accessibility permission missing"))
+            log(String(localized: "Accessibility permission missing — cannot move windows"))
             return report
         }
 
@@ -121,7 +121,7 @@ enum LayoutEngine {
         let live = WindowCatalog.liveWindows(log: log)
         let (pairs, unmatched) = match(layout.windows, live)
         report.missing = unmatched.map { "\($0.appName) — \($0.title)" }
-        for m in unmatched { log("Nie znaleziono: \(m.appName) „\(m.title)”") }
+        for m in unmatched { log(String(localized: "Not found: \(m.appName) “\(m.title)”")) }
 
         // API moves are invisible and fast, drag moves switch desktops; do the
         // former first, then sort drags by display/desktop to minimise switching.
@@ -147,7 +147,7 @@ enum LayoutEngine {
                     target = t
                 } else if let last = desktops.last {
                     target = last
-                    let msg = "Brak biurka \(saved.desktopIndex) na monitorze — \(saved.appName) trafia na biurko \(last.desktopIndex)"
+                    let msg = String(localized: "Desktop \(saved.desktopIndex) does not exist on that display — \(saved.appName) goes to desktop \(last.desktopIndex)")
                     report.problems.append(msg); log(msg)
                 }
             }
@@ -160,7 +160,7 @@ enum LayoutEngine {
                     deferred.append((saved, w, target, frame))
                     continue
                 } else {
-                    let msg = "\(saved.appName) „\(saved.title)”: nie udało się przenieść na biurko \(target.desktopIndex)"
+                    let msg = String(localized: "\(saved.appName) “\(saved.title)”: could not move to desktop \(target.desktopIndex)")
                     report.problems.append(msg); log(msg)
                 }
             }
@@ -173,7 +173,7 @@ enum LayoutEngine {
             if SpaceMover.move(fresh, to: target, method: .dragOnly, log: log) {
                 report.moved += 1
             } else {
-                report.problems.append("\(saved.appName) „\(saved.title)”: nie udało się przenieść na biurko \(target.desktopIndex)")
+                report.problems.append(String(localized: "\(saved.appName) “\(saved.title)”: could not move to desktop \(target.desktopIndex)"))
             }
             applyFrame(saved, w, frame, options: options, report: &report, log: log)
         }
@@ -198,7 +198,7 @@ enum LayoutEngine {
         if AX.setFrame(w.element, frame) {
             report.resized += 1
         } else {
-            log("\(saved.appName) „\(saved.title)”: aplikacja nie pozwoliła zmienić rozmiaru/pozycji")
+            log(String(localized: "\(saved.appName) “\(saved.title)”: the app refused to change size/position"))
         }
         if options.restoreMinimized, saved.isMinimized {
             AX.set(w.element, kAXMinimizedAttribute, true)
@@ -247,11 +247,11 @@ enum LayoutEngine {
         defer { for e in errors { log(e as! String) } }
         for (b, url) in urls {
             group.enter()
-            log("Uruchamiam \(url.deletingPathExtension().lastPathComponent)")
+            log(String(localized: "Launching \(url.deletingPathExtension().lastPathComponent)"))
             let cfg = NSWorkspace.OpenConfiguration()
             cfg.activates = false
             NSWorkspace.shared.openApplication(at: url, configuration: cfg) { _, err in
-                if let err { objc_sync_enter(errors); errors.add("Nie udało się uruchomić \(b): \(err.localizedDescription)"); objc_sync_exit(errors) }
+                if let err { objc_sync_enter(errors); errors.add(String(localized: "Could not launch \(b): \(err.localizedDescription)")); objc_sync_exit(errors) }
                 group.leave()
             }
         }
