@@ -105,8 +105,9 @@ enum AX {
 
     /// AXWindows usually only lists windows on the active Space. Windows on other
     /// Spaces can still be reached by synthesizing remote tokens for element ids
-    /// (technique used by yabai). Stops once every wanted window id is found or
-    /// the time budget runs out.
+    /// (technique used by yabai). Window ids are small, so a short scan is enough.
+    /// A window whose desktop has not been shown since its app started has no AX
+    /// element at all yet; WindowCatalog visits that desktop instead.
     static func bruteForceWindows(pid: pid_t, wanted: Set<CGWindowID>, budget: TimeInterval = 2.0) -> [CGWindowID: AXUIElement] {
         guard let create = Private.axCreateWithRemoteToken, !wanted.isEmpty else { return [:] }
         var found: [CGWindowID: AXUIElement] = [:]
@@ -117,7 +118,7 @@ enum AX {
             p.storeBytes(of: Int32(0x636F_636F), toByteOffset: 8, as: Int32.self)
         }
         let deadline = Date().addingTimeInterval(budget)
-        for eid in UInt64(0) ..< 0x7FFF {
+        for eid in UInt64(0) ..< 0x1000 {
             token.withUnsafeMutableBytes { p in p.storeBytes(of: eid, toByteOffset: 12, as: UInt64.self) }
             guard let el = create(token as CFData)?.takeRetainedValue() else { continue }
             AXUIElementSetMessagingTimeout(el, 0.2)

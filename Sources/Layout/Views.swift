@@ -266,5 +266,18 @@ struct LogTab: View {
             }
             .onChange(of: model.logLines.count) { proxy.scrollTo(model.logLines.count - 1) }
         }
+        .safeAreaInset(edge: .bottom) {
+            HStack {
+                Button("Show Log File") { NSWorkspace.shared.activateFileViewerSelecting([LogFile.url]) }
+                Spacer()
+                Button("Copy All") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(model.logLines.joined(separator: "\n"), forType: .string)
+                }
+                .disabled(model.logLines.isEmpty)
+            }
+            .padding(8)
+            .background(.bar)
+        }
     }
 }

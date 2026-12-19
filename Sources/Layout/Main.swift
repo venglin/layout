@@ -39,6 +39,7 @@ enum CLI {
               Layout --list              lists saved layouts
               Layout --save NAME         saves the current layout (replaces one with the same name)
               Layout --restore NAME      restores a layout
+                       [--only APP]      only windows of this app
               Layout --dump              diagnostics: displays, desktops, windows
             """))
         case "--list":
@@ -58,10 +59,22 @@ enum CLI {
             do { try store.save(layouts) } catch { log("\(error)"); exit(1) }
         case "--restore":
             guard args.count > 1, let l = store.load().first(where: { $0.name == args[1] }) else { log(String(localized: "No such layout")); exit(2) }
-            let r = LayoutEngine.restore(l, options: .fromDefaults(), log: log)
+            var layout = l
+            if let i = args.firstIndex(of: "--only") {
+                let name = i + 1 < args.count ? args[i + 1].lowercased() : ""
+                layout.windows.removeAll { $0.appName.lowercased() != name }
+                guard !layout.windows.isEmpty else { log(String(localized: "No such app in this layout")); exit(2) }
+            }
+            let r = LayoutEngine.restore(layout, options: .fromDefaults(), log: { s in
+                log(s)
+                LogFile.append("\(Date().formatted(.iso8601))  [cli] \(s)")
+            })
+            LogFile.flush()
             exit(r.problems.isEmpty && r.missing.isEmpty ? 0 : 3)
         case "--dump":
             dump()
+        case "--self-test":
+            SelfTest.run()
         default:
             log(String(localized: "Unknown option \(cmd), see --help")); exit(2)
         }
@@ -84,7 +97,7 @@ enum CLI {
         print("\nWindows (\(windows.count), \(String(format: "%.2f", Date().timeIntervalSince(t0)))s):")
         for w in windows {
             let desk = w.spaceIDs.compactMap(snap.space(id:)).map { "\($0.desktopIndex)" }.joined(separator: ",")
-            print("  [\(w.windowID)] \(w.appName) “\(w.title)” \(w.frame) desktop=\(desk)\(w.isMinimized ? " min" : "")")
+            print("  [\(w.windowID)] \(w.appName) “\(w.title)” \(w.frame) desktop=\(desk)\(w.isMinimized ? " min" : "") grab=\(SpaceMover.safeGrabPoints(w)) \(SpaceMover.describeGrab(w))")
         }
     }
 }

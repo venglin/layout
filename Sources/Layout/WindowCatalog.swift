@@ -28,7 +28,13 @@ enum WindowCatalog {
     static let acceptedSubroles: Set<String> = [kAXStandardWindowSubrole as String, kAXDialogSubrole as String]
 
     /// All controllable, regular app windows across every Space.
-    static func liveWindows(bruteForce: Bool = true, log: (String) -> Void = { _ in }) -> [LiveWindow] {
+    ///
+    /// Apps expose a window to Accessibility only after its desktop has been shown once,
+    /// so after a reboot most windows are unreachable. With `visitDesktops` those desktops
+    /// are shown briefly; `onlyApps` (app keys) limits that to relevant apps. The caller
+    /// is responsible for returning to the original desktop.
+    static func liveWindows(visitDesktops: Bool = false, onlyApps: Set<String>? = nil,
+                            log: (String) -> Void = { _ in }) -> [LiveWindow] {
         guard let info = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]
         else { return [] }
 
@@ -56,6 +62,7 @@ enum WindowCatalog {
         guard AX.isTrusted else { return [] }
 
         var result: [LiveWindow] = []
+        var unreachable: [CGEntry] = []
         let lock = NSLock()
         let work = Array(byPid)
         // AX calls are blocking IPC; scanning apps in parallel keeps capture fast.
@@ -69,7 +76,7 @@ enum WindowCatalog {
             // Only windows that live on some Space are worth hunting for; the rest are
             // off-screen helper windows that never show up in AX.
             let missing = Set(entries.filter { !$0.spaces.isEmpty && elements[$0.wid] == nil }.map(\.wid))
-            if bruteForce, !missing.isEmpty {
+            if !missing.isEmpty {
                 let t0 = Date()
                 let extra = AX.bruteForceWindows(pid: pid, wanted: missing)
                 elements.merge(extra) { a, _ in a }
@@ -79,25 +86,52 @@ enum WindowCatalog {
                 lock.withLock { log(msg) }
             }
 
-            var found: [LiveWindow] = []
-            for e in entries {
-                guard let el = elements[e.wid],
-                      let sub = AX.subrole(el), acceptedSubroles.contains(sub)
-                else { continue }
-                found.append(LiveWindow(
-                    windowID: e.wid, pid: pid,
-                    bundleID: app.bundleIdentifier,
-                    appName: app.localizedName ?? app.bundleIdentifier ?? "?",
-                    appPath: app.bundleURL?.path,
-                    title: AX.title(el) ?? e.name ?? "",
-                    frame: AX.frame(el) ?? e.bounds,
-                    element: el,
-                    spaceIDs: e.spaces,
-                    isMinimized: AX.bool(el, kAXMinimizedAttribute) ?? false))
+            let found = entries.compactMap { e in elements[e.wid].flatMap { liveWindow(e, app, $0) } }
+            // Windows on several desktops would already be visible on the current one.
+            let lost = entries.filter { elements[$0.wid] == nil && $0.spaces.count == 1 }
+            lock.withLock { result += found; unreachable += lost }
+        }
+
+        if visitDesktops {
+            if let onlyApps {
+                unreachable.removeAll { e in
+                    guard let app = apps[e.pid] else { return true }
+                    return !onlyApps.contains(app.bundleIdentifier ?? app.localizedName ?? "?")
+                }
             }
-            lock.withLock { result += found }
+            for (spaceID, entries) in Dictionary(grouping: unreachable, by: { $0.spaces[0] }) {
+                guard let space = SpaceCatalog.snapshot().space(id: spaceID), space.isDesktop,
+                      SpaceMover.switchDesktop(to: space, log: log) else { continue }
+                var pending = entries
+                let deadline = Date().addingTimeInterval(1.5)
+                while !pending.isEmpty, Date() < deadline {
+                    Thread.sleep(forTimeInterval: 0.15)
+                    for pid in Set(pending.map(\.pid)) {
+                        for el in AX.windows(ofApp: pid) {
+                            guard let wid = AX.windowID(el), let i = pending.firstIndex(where: { $0.wid == wid }),
+                                  let app = apps[pid] else { continue }
+                            if let w = liveWindow(pending[i], app, el) { result.append(w) }
+                            pending.remove(at: i)
+                        }
+                    }
+                }
+            }
         }
         return result.sorted { ($0.appName, $0.title) < ($1.appName, $1.title) }
+    }
+
+    private static func liveWindow(_ e: CGEntry, _ app: NSRunningApplication, _ el: AXUIElement) -> LiveWindow? {
+        guard let sub = AX.subrole(el), acceptedSubroles.contains(sub) else { return nil }
+        return LiveWindow(
+            windowID: e.wid, pid: e.pid,
+            bundleID: app.bundleIdentifier,
+            appName: app.localizedName ?? app.bundleIdentifier ?? "?",
+            appPath: app.bundleURL?.path,
+            title: AX.title(el) ?? e.name ?? "",
+            frame: AX.frame(el) ?? e.bounds,
+            element: el,
+            spaceIDs: e.spaces,
+            isMinimized: AX.bool(el, kAXMinimizedAttribute) ?? false)
     }
 
     /// Re-read a single window's current state.

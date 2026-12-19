@@ -14,6 +14,7 @@ help_pl = """Layout — zapis i przywracanie układu okien i biurek
   Layout --list              lista zapisanych układów
   Layout --save NAZWA        zapisuje bieżący układ (zastępuje układ o tej nazwie)
   Layout --restore NAZWA     przywraca układ
+           [--only APLIKACJA] tylko okna tej aplikacji
   Layout --dump              diagnostyka: monitory, biurka, okna"""
 
 PL = {
@@ -34,7 +35,9 @@ PL = {
     "Ctrl+←/→ does not switch desktops — enable these shortcuts in System Settings › Keyboard › Keyboard Shortcuts › Mission Control":
         "Ctrl+←/→ nie przełącza biurek — włącz te skróty w Ustawieniach systemowych › Klawiatura › Skróty klawiszowe › Mission Control",
     "%@ “%@”: dragging did not move the window (unusual title bar?)": "%1$@ „%2$@”: przeciąganie nie przeniosło okna (pasek tytułu w nietypowym miejscu?)",
+    "%@ “%@”: could not grab the title bar": "%1$@ „%2$@”: nie udało się chwycić paska tytułu",
     # LayoutEngine
+    "Not running: %@": "Aplikacja nie jest uruchomiona: %@",
     "Skipping full-screen window: %@ “%@”": "Pomijam okno pełnoekranowe: %1$@ „%2$@”",
     "Saved windows: %lld (displays: %lld)": "Zapisano okna: %1$lld (monitory: %2$lld)",
     "Accessibility permission missing": "Brak uprawnień Dostępności",
@@ -75,6 +78,8 @@ PL = {
     "Layouts": "Układy",
     "Settings": "Ustawienia",
     "Log": "Dziennik",
+    "Show Log File": "Pokaż plik dziennika",
+    "Copy All": "Kopiuj wszystko",
     "Rename…": "Zmień nazwę…",
     "Delete": "Usuń",
     "Save Current Layout": "Zapisz bieżący układ",
@@ -113,6 +118,7 @@ PL = {
     "%lld. %@  (windows: %lld)": "%1$lld. %2$@  (okna: %3$lld)",
     "Please provide a name": "Podaj nazwę",
     "This process has no Accessibility permission": "Ten proces nie ma uprawnień Dostępności",
+    "No such app in this layout": "W tym układzie nie ma takiej aplikacji",
     "No such layout": "Nie ma takiego układu",
     "Unknown option %@, see --help": "Nieznana opcja %@, zobacz --help",
 }

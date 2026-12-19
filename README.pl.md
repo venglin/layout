@@ -71,7 +71,10 @@ po kolei:
 1. prywatnego API SkyLight („compat workspace”, bez wyłączania SIP),
 2. `SLSMoveWindowsToManagedSpace` (starsze wersje macOS),
 3. symulacji tego, co robi człowiek: chwyta pasek tytułu okna i naciska `⌃→`/`⌃←`.
-   Działa zawsze, ale widać przełączanie biurek. Wymaga włączonych skrótów
+   Widać przełączanie biurek, więc do końca nie ruszaj myszy ani klawiatury. Layout
+   chwyta tylko puste miejsce obok przycisków okna, a jeśli go nie znajdzie, pomija okno.
+   Na macOS 27 prywatne API nie przenosi już cudzych okien, więc w praktyce działa
+   właśnie ta metoda. Wymaga włączonych skrótów
    „Przejdź o jedno biurko w lewo/prawo” w Ustawieniach systemowych › Klawiatura ›
    Skróty klawiszowe › Mission Control (są włączone domyślnie).
 
@@ -91,18 +94,27 @@ Metodę można wymusić w ustawieniach.
 /Applications/Layout.app/Contents/MacOS/Layout --list
 /Applications/Layout.app/Contents/MacOS/Layout --save "Praca"
 /Applications/Layout.app/Contents/MacOS/Layout --restore "Praca"
-/Applications/Layout.app/Contents/MacOS/Layout --dump     # diagnostyka
+/Applications/Layout.app/Contents/MacOS/Layout --restore "Praca" --only Slack
+/Applications/Layout.app/Contents/MacOS/Layout --dump       # diagnostyka
+/Applications/Layout.app/Contents/MacOS/Layout --self-test  # przeciąga własne okno Layoutu
 ```
 
 Uwaga: przy uruchamianiu z terminala uprawnienie Dostępności musi mieć terminal.
 
 ## Dane
 
-Układy leżą w `~/Library/Application Support/Layout/layouts.json`.
+Układy leżą w `~/Library/Application Support/Layout/layouts.json`, a dziennik
+w `~/Library/Logs/Layout.log`. Oba pliki zawierają tytuły okien.
 
 ## Ograniczenia
 
 - Okna aplikacji pełnoekranowych są pomijane.
+- Układ pamięta numer biurka. Wyłącz automatyczne porządkowanie biurek według ostatniego
+  użycia (Ustawienia systemowe › Biurko i Dock), inaczej numery będą się zmieniać.
+- Po restarcie aplikacje udostępniają okno dopiero, gdy jego biurko zostanie wyświetlone,
+  więc przy zapisie i przywracaniu Layout na chwilę odwiedza takie biurka.
+- Niektórych aplikacji (np. proCertum SmartSign) nie da się przeciągnąć na inne biurko
+  nawet ręcznie. Użyj wtedy Opcje › Przypisz do w menu ikony w Docku.
 - Brakujących biurek nie da się utworzyć programowo. Okno trafia wtedy na ostatnie
   istniejące biurko danego monitora, a w raporcie pojawia się ostrzeżenie.
 - Jeśli monitora z zapisu nie ma, okna trafiają na monitor główny, przycięte do

@@ -71,7 +71,10 @@ macOS has no public API for moving windows between desktops. Layout tries, in or
 1. a SkyLight private API ("compat workspace"; works without disabling SIP),
 2. `SLSMoveWindowsToManagedSpace` (older macOS versions),
 3. doing what a person would do: it grabs the window's title bar and presses
-   `⌃→`/`⌃←`. This always works, but you will see the desktops switch. It needs the
+   `⌃→`/`⌃←`. You will see the desktops switch, so leave the mouse and keyboard alone
+   until it finishes. Layout only grabs blank title bar next to the window buttons and
+   skips the window if it cannot find any. On macOS 27 the private APIs no longer move
+   other apps' windows, so this is the method actually used. It needs the
    "Move left a space" / "Move right a space" shortcuts enabled in System Settings ›
    Keyboard › Keyboard Shortcuts › Mission Control (they are on by default).
 
@@ -92,18 +95,27 @@ You can force one method in Settings.
 /Applications/Layout.app/Contents/MacOS/Layout --list
 /Applications/Layout.app/Contents/MacOS/Layout --save "Work"
 /Applications/Layout.app/Contents/MacOS/Layout --restore "Work"
-/Applications/Layout.app/Contents/MacOS/Layout --dump     # diagnostics
+/Applications/Layout.app/Contents/MacOS/Layout --restore "Work" --only Slack
+/Applications/Layout.app/Contents/MacOS/Layout --dump       # diagnostics
+/Applications/Layout.app/Contents/MacOS/Layout --self-test  # drags Layout's own window
 ```
 
 When run from a terminal, the terminal app needs the Accessibility permission.
 
 ## Data
 
-Layouts are stored in `~/Library/Application Support/Layout/layouts.json`.
+Layouts are stored in `~/Library/Application Support/Layout/layouts.json`, the activity
+log in `~/Library/Logs/Layout.log`. Both contain window titles.
 
 ## Limitations
 
 - Windows of full-screen apps are skipped.
+- Desktops are remembered by number. Turn off "Automatically rearrange Spaces based on
+  most recent use" in System Settings › Desktop & Dock, or the numbers will shift.
+- After a restart, apps reveal a window only once its desktop has been shown, so Layout
+  visits those desktops briefly when saving and restoring.
+- Some apps (e.g. proCertum SmartSign) cannot be dragged to another desktop, not even by
+  hand. Use Options › Assign To in the app's Dock menu instead.
 - Missing desktops cannot be created programmatically. Such windows go to the last
   existing desktop on that display, and the report shows a warning.
 - If a saved display is no longer connected, its windows go to the main display,

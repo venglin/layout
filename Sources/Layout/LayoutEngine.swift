@@ -30,7 +30,8 @@ enum LayoutEngine {
 
     static func capture(name: String, log: (String) -> Void = { _ in }) -> SavedLayout {
         let snap = SpaceCatalog.snapshot()
-        let live = WindowCatalog.liveWindows(log: log)
+        let live = WindowCatalog.liveWindows(visitDesktops: true, log: log)
+        returnToDesktops(of: snap, log: log)
         var windows: [SavedWindow] = []
 
         for w in live {
@@ -118,10 +119,15 @@ enum LayoutEngine {
         let frontApp = NSWorkspace.shared.frontmostApplication
         let frontWindow = frontApp.flatMap { AX.element(AXUIElementCreateApplication($0.processIdentifier), kAXFocusedWindowAttribute) }
 
-        let live = WindowCatalog.liveWindows(log: log)
+        let live = WindowCatalog.liveWindows(visitDesktops: true, onlyApps: Set(layout.windows.map(\.appKey)), log: log)
         let (pairs, unmatched) = match(layout.windows, live)
         report.missing = unmatched.map { "\($0.appName) — \($0.title)" }
-        for m in unmatched { log(String(localized: "Not found: \(m.appName) “\(m.title)”")) }
+        let runningKeys = Set(NSWorkspace.shared.runningApplications.map { $0.bundleIdentifier ?? $0.localizedName ?? "?" })
+        for m in unmatched {
+            log(runningKeys.contains(m.appKey)
+                ? String(localized: "Not found: \(m.appName) “\(m.title)”")
+                : String(localized: "Not running: \(m.appName)"))
+        }
 
         // API moves are invisible and fast, drag moves switch desktops; do the
         // former first, then sort drags by display/desktop to minimise switching.
@@ -142,8 +148,9 @@ enum LayoutEngine {
 
             var target: SpaceInfo?
             if !saved.onAllDesktops, saved.desktopIndex > 0 {
-                let desktops = snap.desktops(on: displayUUID)
-                if let t = snap.desktop(index: saved.desktopIndex, on: displayUUID) {
+                // Use the order from the start: macOS may reorder desktops as we visit them.
+                let desktops = initialSnap.desktops(on: displayUUID)
+                if let t = initialSnap.desktop(index: saved.desktopIndex, on: displayUUID) {
                     target = t
                 } else if let last = desktops.last {
                     target = last
@@ -178,14 +185,12 @@ enum LayoutEngine {
             applyFrame(saved, w, frame, options: options, report: &report, log: log)
         }
 
-        if options.returnToOriginalDesktop, !deferred.isEmpty {
-            if let frontApp, let frontWindow { AX.focus(window: frontWindow, pid: frontApp.processIdentifier) }
-            Thread.sleep(forTimeInterval: 0.3)
-            for (display, sid) in initialSnap.currentByDisplay {
-                guard let s = initialSnap.space(id: sid), s.isDesktop,
-                      SpaceCatalog.currentSpace(on: display) != sid else { continue }
-                SpaceMover.switchDesktop(on: display, to: s.desktopIndex, log: log)
+        if options.returnToOriginalDesktop {
+            if !deferred.isEmpty, let frontApp, let frontWindow {
+                AX.focus(window: frontWindow, pid: frontApp.processIdentifier)
+                Thread.sleep(forTimeInterval: 0.3)
             }
+            returnToDesktops(of: initialSnap, log: log)
         }
 
         report.finishedAt = Date()
@@ -193,9 +198,22 @@ enum LayoutEngine {
         return report
     }
 
+    private static func returnToDesktops(of snap: SpaceSnapshot, log: (String) -> Void) {
+        for (display, sid) in snap.currentByDisplay {
+            guard let s = snap.space(id: sid), s.isDesktop, SpaceCatalog.currentSpace(on: display) != sid else { continue }
+            SpaceMover.switchDesktop(to: s, log: log)
+        }
+    }
+
     private static func applyFrame(_ saved: SavedWindow, _ w: LiveWindow, _ frame: CGRect, options: RestoreOptions,
                                    report: inout RestoreReport, log: (String) -> Void) {
-        if AX.setFrame(w.element, frame) {
+        // Fixed-size windows reject the size change even when they already match.
+        let accepted = AX.setFrame(w.element, frame)
+        let matches = AX.frame(w.element).map {
+            abs($0.minX - frame.minX) < 3 && abs($0.minY - frame.minY) < 3
+                && abs($0.width - frame.width) < 3 && abs($0.height - frame.height) < 3
+        } ?? false
+        if accepted || matches {
             report.resized += 1
         } else {
             log(String(localized: "\(saved.appName) “\(saved.title)”: the app refused to change size/position"))

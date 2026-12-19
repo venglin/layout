@@ -1,4 +1,5 @@
 "%@ “%@”: cannot tell which desktop the window is on" = "%1$@ „%2$@”: nie wiem, na którym biurku jest okno";
+"%@ “%@”: could not grab the title bar" = "%1$@ „%2$@”: nie udało się chwycić paska tytułu";
 "%@ “%@”: could not move to desktop %lld" = "%1$@ „%2$@”: nie udało się przenieść na biurko %3$lld";
 "%@ “%@”: dragging did not move the window (unusual title bar?)" = "%1$@ „%2$@”: przeciąganie nie przeniosło okna (pasek tytułu w nietypowym miejscu?)";
 "%@ “%@”: private API did not move the window" = "%1$@ „%2$@”: prywatne API nie przeniosło okna";
@@ -18,6 +19,7 @@
 "All Desktops" = "Wszystkie biurka";
 "Automatic (API, then drag)" = "Automatycznie (API, potem przeciąganie)";
 "Cancel" = "Anuluj";
+"Copy All" = "Kopiuj wszystko";
 "Could not change launch at login: %@" = "Nie udało się zmienić uruchamiania przy logowaniu: %@";
 "Could not launch %@: %@" = "Nie udało się uruchomić %1$@: %2$@";
 "Could not switch desktops with Ctrl+←/→ — check System Settings › Keyboard › Keyboard Shortcuts › Mission Control" = "Nie udało się przełączyć biurka skrótem Ctrl+←/→ — sprawdź Ustawienia systemowe › Klawiatura › Skróty klawiszowe › Mission Control";
@@ -38,15 +40,17 @@
 "Layout %lld" = "Układ %lld";
 "Layout name:" = "Nazwa układu:";
 "Layout — Window Layouts" = "Layout — układy okien";
-"Layout — save and restore window and desktop arrangements\n\n  Layout                     starts the menu bar app\n  Layout --list              lists saved layouts\n  Layout --save NAME         saves the current layout (replaces one with the same name)\n  Layout --restore NAME      restores a layout\n  Layout --dump              diagnostics: displays, desktops, windows" = "Layout — zapis i przywracanie układu okien i biurek\n\n  Layout                     uruchamia aplikację w pasku menu\n  Layout --list              lista zapisanych układów\n  Layout --save NAZWA        zapisuje bieżący układ (zastępuje układ o tej nazwie)\n  Layout --restore NAZWA     przywraca układ\n  Layout --dump              diagnostyka: monitory, biurka, okna";
+"Layout — save and restore window and desktop arrangements\n\n  Layout                     starts the menu bar app\n  Layout --list              lists saved layouts\n  Layout --save NAME         saves the current layout (replaces one with the same name)\n  Layout --restore NAME      restores a layout\n           [--only APP]      only windows of this app\n  Layout --dump              diagnostics: displays, desktops, windows" = "Layout — zapis i przywracanie układu okien i biurek\n\n  Layout                     uruchamia aplikację w pasku menu\n  Layout --list              lista zapisanych układów\n  Layout --save NAZWA        zapisuje bieżący układ (zastępuje układ o tej nazwie)\n  Layout --restore NAZWA     przywraca układ\n           [--only APLIKACJA] tylko okna tej aplikacji\n  Layout --dump              diagnostyka: monitory, biurka, okna";
 "Layouts" = "Układy";
 "Layouts file" = "Plik z układami";
 "Log" = "Dziennik";
 "Manage Layouts…" = "Zarządzaj układami…";
 "Minimized" = "Zminimalizowane";
 "Moving between desktops" = "Przenoszenie między biurkami";
+"No such app in this layout" = "W tym układzie nie ma takiej aplikacji";
 "No such layout" = "Nie ma takiego układu";
 "Not found: %@ “%@”" = "Nie znaleziono: %1$@ „%2$@”";
+"Not running: %@" = "Aplikacja nie jest uruchomiona: %@";
 "Open Settings…" = "Otwórz ustawienia…";
 "Overwrite" = "Nadpisz";
 "Overwrite layout “%@” with the current window arrangement?" = "Nadpisać układ „%@” bieżącym ułożeniem okien?";
@@ -75,6 +79,7 @@
 "Saving…" = "Zapisywanie…";
 "Select a Layout" = "Wybierz układ";
 "Settings" = "Ustawienia";
+"Show Log File" = "Pokaż plik dziennika";
 "Skipping full-screen window: %@ “%@”" = "Pomijam okno pełnoekranowe: %1$@ „%2$@”";
 "System" = "Systemowy";
 "This process has no Accessibility permission" = "Ten proces nie ma uprawnień Dostępności";

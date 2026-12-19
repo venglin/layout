@@ -31,7 +31,7 @@ final class AppModel: ObservableObject {
 
     nonisolated func log(_ s: String) {
         let line = "\(Date().formatted(date: .omitted, time: .standard))  \(s)"
-        NSLog("Layout: %@", s)
+        LogFile.append("\(Date().formatted(.iso8601))  \(s)")
         Task { @MainActor in
             self.logLines.append(line)
             if self.logLines.count > 500 { self.logLines.removeFirst(self.logLines.count - 500) }
